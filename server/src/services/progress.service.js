@@ -59,16 +59,25 @@ export async function getProgressSummary(userId, courseId) {
   ]);
   const completedLessonIds = new Set(progress.filter((item) => item.status === 'COMPLETED').map((item) => item.lessonId.toString()));
   const progressByLesson = new Map(progress.map((item) => [item.lessonId.toString(), item]));
+  const moduleOrder = new Map(modules.map((module, index) => [module._id.toString(), index]));
   const lessonCounts = new Map(); const doneCounts = new Map();
   lessons.forEach((lesson) => { const key = lesson.moduleId.toString(); lessonCounts.set(key, (lessonCounts.get(key) || 0) + 1); if (completedLessonIds.has(lesson._id.toString())) doneCounts.set(key, (doneCounts.get(key) || 0) + 1); });
+  const lessonsByModule = new Map();
+  [...lessons]
+    .sort((a, b) => (moduleOrder.get(a.moduleId.toString()) ?? 0) - (moduleOrder.get(b.moduleId.toString()) ?? 0) || a.order - b.order)
+    .forEach((lesson) => {
+      const key = lesson.moduleId.toString();
+      const bucket = lessonsByModule.get(key) || [];
+      bucket.push({ lessonId: lesson._id.toString(), title: lesson.title, order: lesson.order, status: progressByLesson.get(lesson._id.toString())?.status || 'NOT_STARTED' });
+      lessonsByModule.set(key, bucket);
+    });
   const moduleProgress = modules.map((module) => {
     const total = lessonCounts.get(module._id.toString()) || 0; const completed = doneCounts.get(module._id.toString()) || 0;
     const percent = total ? Math.round((completed / total) * 100) : 0;
     const state = completed === total && total ? 'COMPLETED' : completed ? 'IN_PROGRESS' : 'NOT_STARTED';
-    return { moduleId: module._id, courseId: module.courseId, title: module.title, order: module.order, totalLessons: total, completedLessons: completed, percent, available: true, state };
+    return { moduleId: module._id, courseId: module.courseId, title: module.title, order: module.order, totalLessons: total, completedLessons: completed, percent, available: true, state, lessons: lessonsByModule.get(module._id.toString()) || [] };
   });
   const completed = completedLessonIds.size;
-  const moduleOrder = new Map(modules.map((module, index) => [module._id.toString(), index]));
   const next = lessons
     .filter((lesson) => !completedLessonIds.has(lesson._id.toString()))
     .sort((a, b) => (moduleOrder.get(a.moduleId.toString()) ?? 0) - (moduleOrder.get(b.moduleId.toString()) ?? 0) || a.order - b.order)[0] || null;
