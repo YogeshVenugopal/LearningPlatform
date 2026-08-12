@@ -6,6 +6,8 @@ import { Lesson } from './models/lesson.model.js';
 import { Quiz } from './models/quiz.model.js';
 import { CodeRecall } from './models/recall.model.js';
 import { UserProgress } from './models/progress.model.js';
+import { Bookmark } from './models/bookmark.model.js';
+import { Note } from './models/note.model.js';
 import { User } from './models/user.model.js';
 import { CaseStudy } from './models/casestudy.model.js';
 
@@ -36,12 +38,17 @@ const courseBlueprints = [
   gitDeploymentCourse,
 ];
 
-// Remove a lesson and everything that hangs off it (quiz, recall, progress).
+// Remove a lesson and everything that hangs off it (quiz, recall, progress,
+// and any user bookmarks/notes pointing at it). Cleaning up bookmarks and
+// notes keeps the library from ever holding dangling references to lessons
+// that no longer exist, which would crash the library page.
 async function deleteLessons(lessonIds) {
   if (!lessonIds.length) return;
   await Quiz.deleteMany({ lessonId: { $in: lessonIds } });
   await CodeRecall.deleteMany({ lessonId: { $in: lessonIds } });
   await UserProgress.deleteMany({ lessonId: { $in: lessonIds } });
+  await Bookmark.deleteMany({ lessonId: { $in: lessonIds } });
+  await Note.deleteMany({ lessonId: { $in: lessonIds } });
   await Lesson.deleteMany({ _id: { $in: lessonIds } });
 }
 

@@ -13,8 +13,12 @@ async function attachCourseSlug(items) {
 }
 
 export const listBookmarks = asyncHandler(async (req, res) => {
+  // A lesson may have been removed by a curriculum re-seed; skip items whose
+  // populated lesson no longer exists so the client never receives a dangling
+  // reference (which would crash its render of the library page).
   const bookmarks = await Bookmark.find({ userId: req.user._id }).populate('lessonId', 'title slug moduleId courseId type').sort({ createdAt: -1 }).lean();
-  res.json({ success: true, data: { bookmarks: await attachCourseSlug(bookmarks) } });
+  const valid = bookmarks.filter((bookmark) => bookmark.lessonId);
+  res.json({ success: true, data: { bookmarks: await attachCourseSlug(valid) } });
 });
 export const createBookmark = asyncHandler(async (req, res) => {
   const bookmark = await Bookmark.findOneAndUpdate({ userId: req.user._id, lessonId: req.body.lessonId }, { $setOnInsert: { userId: req.user._id, lessonId: req.body.lessonId } }, { upsert: true, new: true, runValidators: true }).lean();
@@ -26,8 +30,10 @@ export const deleteBookmark = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { message: 'Bookmark removed.' } });
 });
 export const listNotes = asyncHandler(async (req, res) => {
+  // Same orphan guard as listBookmarks: skip notes whose lesson was deleted.
   const notes = await Note.find({ userId: req.user._id }).populate('lessonId', 'title slug moduleId courseId').sort({ updatedAt: -1 }).lean();
-  res.json({ success: true, data: { notes: await attachCourseSlug(notes) } });
+  const valid = notes.filter((note) => note.lessonId);
+  res.json({ success: true, data: { notes: await attachCourseSlug(valid) } });
 });
 export const createNote = asyncHandler(async (req, res) => {
   const note = await Note.create({ userId: req.user._id, ...req.body });
