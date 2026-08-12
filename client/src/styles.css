@@ -236,6 +236,11 @@ p { line-height: 1.7; color: #526070; }
 .assessment-result p { margin: 7px 0 0; color: inherit; font-size: 13px; }
 .lesson-tools { margin: 45px 0 35px; border-top: 1px solid #e1e6e3; padding-top: 25px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .notice { color: #3e7364; font-size: 12px; margin: 0 0 0 6px; }
+.notice-error { color: #b54232; }
+.lesson-complete-button { background: #398167; border-color: #398167; cursor: default; }
+.lesson-complete-button:hover { background: #398167; transform: none; }
+.lesson-complete-button:disabled { opacity: 1; cursor: default; }
+.retry-button { margin-top: 12px; }
 .note-box { width: 100%; margin-top: 16px; }
 .note-box textarea { min-height: 82px; }
 .note-box .text-button { text-align: left; color: #b54232; }
