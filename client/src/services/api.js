@@ -12,7 +12,7 @@ function refreshSession() {
     refreshPromise = fetch(`${API_URL}/auth/refresh`, { method: 'POST', credentials: 'include' })
       .then(async (response) => {
         const payload = await response.json().catch(() => ({ success: false }));
-        if (!response.ok || !payload.success) {
+        if (!response.ok || !payload.success || !payload.data?.accessToken) {
           // Only a genuine auth rejection (401/403) ends the session. Network
           // hiccups must not log the user out — let those surface as errors.
           if (response.status === 401 || response.status === 403) window.dispatchEvent(new CustomEvent('auth:session-expired'));
@@ -43,22 +43,43 @@ export async function api(path, options = {}) {
   let response = await buildRequest(path, options);
   let payload = await parsePayload(response);
 
-  // An expired access token yields 401; renew it once and retry the request so
-  // page navigation never surfaces "valid access token required". The refresh
-  // endpoint itself must never retry or it would recurse forever.
+  // A 401 from a protected endpoint (AUTH_REQUIRED = no/invalid header, or
+  // INVALID_TOKEN = expired access token) means the token is missing or stale.
+  // Renew the session and retry so page navigation never surfaces the raw
+  // "A valid access token is required." message. The refresh endpoint itself
+  // must never retry or it would recurse forever. Login/register 401s use other
+  // codes (INVALID_CREDENTIALS), so they are not caught here.
   const isAuthError = response.status === 401 && (payload.error?.code === 'AUTH_REQUIRED' || payload.error?.code === 'INVALID_TOKEN');
   if (path !== '/auth/refresh' && isAuthError) {
-    try {
-      await refreshSession();
+    let recovered = false;
+    // Try twice: a concurrent refresh may have rotated the refresh token
+    // between our refresh and the retry, leaving the first retry rejected.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await refreshSession();
+      } catch (refreshError) {
+        // The refresh itself was rejected. A genuine auth rejection already
+        // dispatched auth:session-expired (which logs the user out and sends
+        // them to the sign-in page); hand back a clear message instead of the
+        // raw server error from the original request.
+        if (refreshError?.status === 401 || refreshError?.status === 403) setAccessToken(null);
+        const error = new Error(refreshError?.message || 'Your session has expired. Please sign in again.');
+        error.code = 'SESSION_EXPIRED';
+        error.status = refreshError?.status || 401;
+        throw error;
+      }
       response = await buildRequest(path, options);
       payload = await parsePayload(response);
-    } catch (refreshError) {
-      // The refresh failed, so the session is over: clear the token and hand
-      // back a clear message instead of the raw "valid access token required".
+      if (response.status !== 401) { recovered = true; break; }
+    }
+    if (!recovered) {
+      // The session could not be recovered. End it cleanly instead of showing
+      // a cryptic "A valid access token is required." error to the user.
       setAccessToken(null);
-      const error = new Error(refreshError?.message || 'Your session has expired. Please sign in again.');
-      error.code = refreshError?.code || 'SESSION_EXPIRED';
-      error.status = refreshError?.status || 401;
+      window.dispatchEvent(new CustomEvent('auth:session-expired'));
+      const error = new Error('Your session has expired. Please sign in again.');
+      error.code = 'SESSION_EXPIRED';
+      error.status = 401;
       throw error;
     }
   }
