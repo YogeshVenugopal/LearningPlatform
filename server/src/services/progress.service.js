@@ -1,3 +1,4 @@
+import { Course } from '../models/course.model.js';
 import { CourseModule } from '../models/module.model.js';
 import { Lesson } from '../models/lesson.model.js';
 import { Quiz } from '../models/quiz.model.js';
@@ -52,14 +53,23 @@ export async function recordRequirementProgress({ userId, lesson, requirement, p
 
 export async function getProgressSummary(userId, courseId) {
   const courseFilter = courseId ? { courseId } : {};
-  const [progress, modules, lessons] = await Promise.all([
+  const [progress, modules, lessons, courses] = await Promise.all([
     UserProgress.find({ userId, ...courseFilter }).lean(),
     CourseModule.find(courseId ? { courseId, isPublished: true } : { isPublished: true }).sort({ order: 1 }).lean(),
     Lesson.find(courseId ? { courseId, isPublished: true } : { isPublished: true }).select('_id moduleId courseId title order estimatedMinutes').lean(),
+    Course.find({ isPublished: true }).select('_id milestone').sort({ milestone: 1 }).lean(),
   ]);
+  // The curriculum is a fixed path (HTML -> CSS -> ... -> Deploy) marked by each
+  // course's milestone. Modules are ordered by course milestone first, then
+  // module order, so "next lesson" follows the learning path instead of jumping
+  // between courses whose modules share the same order number.
+  const courseOrder = new Map(courses.map((course, index) => [course._id.toString(), course.milestone ?? index]));
+  const orderedModules = [...modules].sort(
+    (left, right) => (courseOrder.get(left.courseId.toString()) ?? Number.MAX_SAFE_INTEGER) - (courseOrder.get(right.courseId.toString()) ?? Number.MAX_SAFE_INTEGER) || left.order - right.order,
+  );
   const completedLessonIds = new Set(progress.filter((item) => item.status === 'COMPLETED').map((item) => item.lessonId.toString()));
   const progressByLesson = new Map(progress.map((item) => [item.lessonId.toString(), item]));
-  const moduleOrder = new Map(modules.map((module, index) => [module._id.toString(), index]));
+  const moduleOrder = new Map(orderedModules.map((module, index) => [module._id.toString(), index]));
   const lessonCounts = new Map(); const doneCounts = new Map();
   lessons.forEach((lesson) => { const key = lesson.moduleId.toString(); lessonCounts.set(key, (lessonCounts.get(key) || 0) + 1); if (completedLessonIds.has(lesson._id.toString())) doneCounts.set(key, (doneCounts.get(key) || 0) + 1); });
   const lessonsByModule = new Map();

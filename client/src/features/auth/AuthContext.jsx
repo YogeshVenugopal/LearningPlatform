@@ -11,6 +11,19 @@ export function AuthProvider({ children }) {
     authApi.refresh().then(({ user: nextUser, accessToken }) => { setAccessToken(accessToken); setUser(nextUser); }).catch(() => setAccessToken(null)).finally(() => setReady(true));
   }, []);
 
+  // Keep auth state in sync when the api layer silently renews an expired
+  // access token, or when a renewal fails and the session is truly over.
+  useEffect(() => {
+    const onRefreshed = (event) => setUser(event.detail.user);
+    const onExpired = () => { setAccessToken(null); setUser(null); };
+    window.addEventListener('auth:refreshed', onRefreshed);
+    window.addEventListener('auth:session-expired', onExpired);
+    return () => {
+      window.removeEventListener('auth:refreshed', onRefreshed);
+      window.removeEventListener('auth:session-expired', onExpired);
+    };
+  }, []);
+
   const value = useMemo(() => ({
     user, ready,
     async login(credentials) { const data = await authApi.login(credentials); setAccessToken(data.accessToken); setUser(data.user); return data.user; },

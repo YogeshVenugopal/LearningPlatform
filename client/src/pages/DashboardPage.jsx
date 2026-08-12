@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { api } from '../services/api.js';
 import { ErrorMessage, LoadingSpinner } from '../components/Feedback.jsx';
@@ -10,6 +10,20 @@ export function DashboardPage() {
   const { user, ready } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [showAllPath, setShowAllPath] = useState(false);
+  const [pathListOverflowing, setPathListOverflowing] = useState(false);
+  const pathListRef = useRef(null);
+
+  // Show the "Show more" toggle only when the clamped learning-path sidebar
+  // actually clips content (measured after data loads and on resize).
+  useEffect(() => {
+    const list = pathListRef.current;
+    if (!list || showAllPath) return;
+    const measure = () => setPathListOverflowing(list.scrollHeight > list.clientHeight + 4);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [data, showAllPath]);
 
   useEffect(() => {
     if (!user) return;
@@ -30,5 +44,5 @@ export function DashboardPage() {
   const course = orderedCourses.find((candidate) => next && String(candidate._id) === String(next.courseId)) || orderedCourses[0];
   const groupedModules = orderedCourses.map((candidate) => ({ course: candidate, modules: data.progress.modules.filter((module) => String(module.courseId) === String(candidate._id)).sort((left, right) => left.order - right.order) })).filter((group) => group.modules.length > 0);
 
-  return <section className="dashboard"><div className="dashboard-head"><div><div className="eyebrow">Welcome back, {user.name.split(' ')[0]}</div><h1>Keep the momentum gentle.</h1></div><Link className="text-link" to="/library">Your saved lessons →</Link></div><Link className="case-study-teaser" to="/case-study"><span className="eyebrow">Educational Case Study</span><h2>Hospital Management System</h2><p>See how every concept you learn builds a part of the same hospital system — from the HTML patient registration form to the SQL revenue report.</p><span className="text-link">Explore the case study →</span></Link><div className="continue-card"><div><span>Continue learning</span><h2>{next?.title || 'You completed this path'}</h2><p>{next ? 'Your next focused step is ready.' : 'Review a lesson or begin a new course when it is published.'}</p></div>{next && <Link className="primary-button" to={`/learn/${course.slug}/lesson/${next._id}`}>Continue</Link>}</div><div className="dashboard-grid"><section className="progress-card"><div className="section-heading"><div><span className="eyebrow">Progress</span><h2>{data.progress.overall.percent}% through the path</h2></div><span className="lesson-count">{data.progress.overall.completedLessons}/{data.progress.overall.totalLessons} lessons</span></div><CourseTree data={data.progress.modules} courses={orderedCourses} /></section><section className="path-card"><span className="eyebrow">Learning path</span><div className="path-list path-list-stacked">{groupedModules.map(({ course: groupCourse, modules }) => <section className="path-course-block" key={groupCourse._id}><header className="path-course-head"><strong className="dashboard-course-heading">{groupCourse.title}</strong>{groupCourse.milestoneTitle && <small>{groupCourse.milestoneTitle}</small>}</header><div className="path-course-modules">{modules.map((module) => <div className="path-module-row" key={module.moduleId}><span>{module.percent === 100 ? '✓' : module.completedLessons ? '→' : '·'}</span><div><strong>{module.title}</strong><small>{module.percent === 100 ? 'Completed' : module.completedLessons ? `${module.completedLessons} lessons complete` : 'Not started'}</small></div></div>)}</div></section>)}</div>{course && <Link className="secondary-button full-width" to={`/learn/${course.slug}`}>View all modules</Link>}</section></div></section>;
+  return <section className="dashboard"><div className="dashboard-head"><div><div className="eyebrow">Welcome back, {user.name.split(' ')[0]}</div><h1>Keep the momentum gentle.</h1></div><Link className="text-link" to="/library">Your saved lessons →</Link></div><Link className="case-study-teaser" to="/case-study"><span className="eyebrow">Educational Case Study</span><h2>Hospital Management System</h2><p>See how every concept you learn builds a part of the same hospital system — from the HTML patient registration form to the SQL revenue report.</p><span className="text-link">Explore the case study →</span></Link><div className="continue-card"><div><span>Continue learning</span><h2>{next?.title || 'You completed this path'}</h2><p>{next ? 'Your next focused step is ready.' : 'Review a lesson or begin a new course when it is published.'}</p></div>{next && <Link className="primary-button" to={`/learn/${course.slug}/lesson/${next._id}`}>Continue</Link>}</div><div className="dashboard-grid"><section className="progress-card"><div className="section-heading"><div><span className="eyebrow">Progress</span><h2>{data.progress.overall.percent}% through the path</h2></div><span className="lesson-count">{data.progress.overall.completedLessons}/{data.progress.overall.totalLessons} lessons</span></div><CourseTree data={data.progress.modules} courses={orderedCourses} /></section><section className="path-card"><span className="eyebrow">Learning path</span><div className={`path-list-clamp${showAllPath ? ' path-list-expanded' : ''}`}><div className="path-list path-list-stacked" ref={pathListRef}>{groupedModules.map(({ course: groupCourse, modules }) => <section className="path-course-block" key={groupCourse._id}><header className="path-course-head"><strong className="dashboard-course-heading">{groupCourse.title}</strong>{groupCourse.milestoneTitle && <small>{groupCourse.milestoneTitle}</small>}</header><div className="path-course-modules">{modules.map((module) => <div className="path-module-row" key={module.moduleId}><span>{module.percent === 100 ? '✓' : module.completedLessons ? '→' : '·'}</span><div><strong>{module.title}</strong><small>{module.percent === 100 ? 'Completed' : module.completedLessons ? `${module.completedLessons} lessons complete` : 'Not started'}</small></div></div>)}</div></section>)}</div></div>{pathListOverflowing && <button className="path-show-more" type="button" aria-expanded={showAllPath} onClick={() => setShowAllPath((current) => !current)}>{showAllPath ? 'Show less' : 'Show more'}</button>}{course && <Link className="secondary-button full-width" to={`/learn/${course.slug}`}>View all modules</Link>}</section></div></section>;
 }
