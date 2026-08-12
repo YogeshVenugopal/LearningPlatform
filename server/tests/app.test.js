@@ -82,6 +82,37 @@ integration('every published lesson is directly accessible with no prerequisite 
   assert.ok(progress.body.data.modules.every((module) => module.state !== 'LOCKED'), 'no module is locked');
 });
 
+integration('progress summary includes ordered lesson status inside each module', async () => {
+  process.env.MONGODB_URI = process.env.MONGODB_URI_TEST;
+  const database = await import('../src/config/database.js');
+  const { Course } = await import('../src/models/course.model.js');
+  const { CourseModule } = await import('../src/models/module.model.js');
+  const { Lesson } = await import('../src/models/lesson.model.js');
+  await database.connectDatabase(); await Course.db.dropDatabase();
+  const course = await Course.create({ title: 'Progress path', slug: 'progress-path', description: 'A course for progress summary testing.', isPublished: true, milestoneTitle: 'Progress Milestone' });
+  const module = await CourseModule.create({ courseId: course._id, title: 'HTML Basics', slug: 'html-basics', description: 'The first module.', order: 1, isPublished: true });
+  const completedLesson = await Lesson.create({ courseId: course._id, moduleId: module._id, title: 'Introduction to HTML', slug: 'introduction-to-html', type: 'THEORY', order: 1, isPublished: true, content: { introduction: 'Intro', whyItMatters: 'It matters' } });
+  const inProgressLesson = await Lesson.create({ courseId: course._id, moduleId: module._id, title: 'HTML Document Structure', slug: 'html-document-structure', type: 'THEORY', order: 2, isPublished: true, content: { introduction: 'Intro', whyItMatters: 'It matters' } });
+  const notStartedLesson = await Lesson.create({ courseId: course._id, moduleId: module._id, title: 'Basic HTML Tags', slug: 'basic-html-tags', type: 'THEORY', order: 3, isPublished: true, content: { introduction: 'Intro', whyItMatters: 'It matters' } });
+  const client = request.agent(app);
+  const register = await client.post('/api/auth/register').send({ name: 'Progress Student', email: 'progress@example.com', password: 'correct-horse-battery-staple' });
+  assert.equal(register.status, 201); const token = register.body.data.accessToken;
+  const markInProgress = await client.post(`/api/progress/lessons/${inProgressLesson._id}`).set('Authorization', `Bearer ${token}`).send({ status: 'IN_PROGRESS' });
+  assert.equal(markInProgress.status, 200);
+  const markComplete = await client.post(`/api/progress/lessons/${completedLesson._id}`).set('Authorization', `Bearer ${token}`).send({ status: 'COMPLETED' });
+  assert.equal(markComplete.status, 200);
+  const progress = await client.get('/api/progress').set('Authorization', `Bearer ${token}`);
+  assert.equal(progress.status, 200);
+  assert.deepEqual(Object.keys(progress.body.data).sort(), ['lessonProgress', 'modules', 'nextLesson', 'overall']);
+  const moduleSummary = progress.body.data.modules.find((item) => item.title === 'HTML Basics');
+  assert.ok(moduleSummary);
+  assert.deepEqual(moduleSummary.lessons, [
+    { lessonId: completedLesson._id.toString(), title: 'Introduction to HTML', order: 1, status: 'COMPLETED' },
+    { lessonId: inProgressLesson._id.toString(), title: 'HTML Document Structure', order: 2, status: 'IN_PROGRESS' },
+    { lessonId: notStartedLesson._id.toString(), title: 'Basic HTML Tags', order: 3, status: 'NOT_STARTED' },
+  ]);
+});
+
 integration('admins can list, update, publish, and delete courses; students cannot', async () => {
   process.env.MONGODB_URI = process.env.MONGODB_URI_TEST;
   const database = await import('../src/config/database.js');
