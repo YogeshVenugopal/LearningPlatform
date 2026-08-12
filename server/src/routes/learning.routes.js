@@ -1,0 +1,25 @@
+import { Router } from 'express';
+import * as progress from '../controllers/progress.controller.js';
+import * as quiz from '../controllers/quiz.controller.js';
+import * as recall from '../controllers/recall.controller.js';
+import * as library from '../controllers/library.controller.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { bookmarkSchema, noteSchema, noteUpdateSchema, progressSchema, quizSubmissionSchema, recallSubmissionSchema } from '../validators/learning.validators.js';
+
+const router = Router();
+router.get('/progress', requireAuth, progress.getProgress);
+router.get('/progress/:courseId', requireAuth, progress.getProgress);
+router.post('/progress/lessons/:lessonId', requireAuth, validate(progressSchema), progress.updateProgress);
+router.get('/lessons/:lessonId/quiz', requireAuth, quiz.getQuiz);
+router.post('/quizzes/:quizId/submit', requireAuth, validate(quizSubmissionSchema), quiz.submitQuiz);
+router.get('/lessons/:lessonId/recall', requireAuth, recall.getRecall);
+router.post('/recalls/:recallId/submit', requireAuth, validate(recallSubmissionSchema), recall.submitRecall);
+router.get('/bookmarks', requireAuth, library.listBookmarks);
+router.post('/bookmarks', requireAuth, validate(bookmarkSchema), library.createBookmark);
+router.delete('/bookmarks/:id', requireAuth, library.deleteBookmark);
+router.get('/notes', requireAuth, library.listNotes);
+router.post('/notes', requireAuth, validate(noteSchema), library.createNote);
+router.put('/notes/:id', requireAuth, validate(noteUpdateSchema), library.updateNote);
+router.delete('/notes/:id', requireAuth, library.deleteNote);
+export default router;

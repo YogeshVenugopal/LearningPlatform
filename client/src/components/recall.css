@@ -1,0 +1,14 @@
+.copy-button { border: 0; background: transparent; color: #d6e3e5; font: 700 11px Manrope, sans-serif; }
+.copy-button:hover { color: #fff; }
+.code-example { margin: 0; padding: 17px; overflow: auto; background: #102537; color: #e0f0ef; font: 13px/1.6 'DM Mono', monospace; tab-size: 2; white-space: pre; }
+.recall { border-top: 1px solid #dbe2df; padding-top: 30px; margin-top: 38px; }
+.recall h2 { margin: 6px 0 12px; }
+.recall-code { margin: 17px 0; padding: 17px; overflow: auto; border-radius: 7px; background: #102537; color: #e0f0ef; font: 13px/1.6 'DM Mono', monospace; white-space: pre; }
+.recall-options { margin: 19px 0; padding: 0; border: 0; }
+.recall-options legend { margin-bottom: 6px; color: #405665; font-size: 12px; font-weight: 800; }
+.recall-options code, .ordering-line code { font: 12px 'DM Mono', monospace; }
+.ordering-list { display: grid; gap: 7px; margin: 18px 0; }
+.ordering-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 11px 10px 14px; border: 1px solid #dce4e1; border-radius: 6px; background: #fbfcfb; color: #314e5c; }
+.ordering-line span { display: flex; gap: 4px; }
+.ordering-line button { width: 26px; height: 25px; border: 1px solid #d1dcda; border-radius: 4px; color: #3e5a69; background: #fff; }
+.ordering-line button:disabled { opacity: .4; cursor: not-allowed; }

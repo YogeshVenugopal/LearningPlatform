@@ -1,0 +1,24 @@
+import express from 'express';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env.js';
+import authRoutes from './routes/auth.routes.js';
+import courseRoutes from './routes/course.routes.js';
+import learningRoutes from './routes/learning.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+import caseStudyRoutes from './routes/casestudy.routes.js';
+import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
+
+export const app = express();
+app.set('trust proxy', 1);
+app.use(cors({ origin: env.clientOrigin, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+app.get('/api/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
+app.use('/api/auth', authRoutes);
+app.use('/api', courseRoutes);
+app.use('/api', learningRoutes);
+app.use('/api', caseStudyRoutes);
+app.use('/api/admin', adminRoutes);
+app.use(notFoundHandler);
+app.use(errorHandler);

@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import * as admin from '../controllers/admin.controller.js';
+import { requireAuth, requireRole } from '../middlewares/auth.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { courseSchema, lessonSchema, moduleSchema } from '../validators/course.validators.js';
+import { recallSchema } from '../validators/learning.validators.js';
+
+const router = Router();
+router.use(requireAuth, requireRole('ADMIN'));
+router.get('/courses', admin.listCourses);
+router.post('/courses', validate(courseSchema), admin.createCourse);
+router.put('/courses/:id', validate(courseSchema.partial()), admin.updateCourse);
+router.delete('/courses/:id', admin.deleteCourse);
+router.post('/modules', validate(moduleSchema), admin.createModule);
+router.post('/lessons', validate(lessonSchema), admin.createLesson);
+router.put('/lessons/:id', validate(lessonSchema.partial()), admin.updateLesson);
+router.delete('/lessons/:id', admin.deleteLesson);
+router.post('/quizzes', admin.createQuiz);
+router.post('/recalls', validate(recallSchema), admin.createRecall);
+router.get('/users', admin.listUsers);
+router.get('/users/:userId/progress', admin.userProgress);
+export default router;
