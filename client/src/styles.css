@@ -257,9 +257,21 @@ p { line-height: 1.7; color: #526070; }
 .library-grid > section { border-top: 2px solid #d5ddda; padding-top: 16px; }
 .library-grid h2, .admin-card h2 { font-size: 20px; }
 .library-item { padding: 13px 0; border-bottom: 1px solid #e4e9e7; }
-.library-item a { color: #2e526b; font-size: 14px; font-weight: 800; }
+.library-item a { display: block; color: #2e526b; font-size: 14px; font-weight: 800; }
+.library-item-missing { color: #9aa4a8; font-size: 13px; font-style: italic; }
 .library-item p { font-size: 13px; margin: 7px 0; white-space: pre-wrap; }
-.library-item .text-button { margin-top: 5px; font-size: 11px; }
+.library-item .library-remove {
+  margin-top: 10px;
+  border: 1px solid #e0b6ac;
+  background: #fff;
+  color: #b34231;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 800;
+  transition: background .15s ease, border-color .15s ease;
+}
+.library-item .library-remove:hover { background: #fdf0ee; border-color: #c75a48; }
 .empty { color: #829099; font-size: 13px; }
 .admin-grid { align-items: start; }
 .admin-card-wide { grid-column: 1 / -1; }
